@@ -1,0 +1,5 @@
+# Develop against the driftshield package in this repository. Pub ignores this file when
+# publishing, so the published package depends on driftshield ^0.1.0 from pub.dev.
+dependency_overrides:
+  driftshield:
+    path: ../driftshield

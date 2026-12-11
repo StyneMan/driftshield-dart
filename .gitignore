@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.DS_Store
+
+# Libraries do not commit lock files; the example app keeps its own.
+/driftshield/pubspec.lock
+/driftshield_dio/pubspec.lock

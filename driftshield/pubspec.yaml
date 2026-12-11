@@ -1,0 +1,22 @@
+name: driftshield
+description: >-
+  Stop apps from breaking when a backend API changes the shape of its JSON:
+  renamed keys, coercion, defaults and drift reports. Pure Dart, works in Flutter.
+repository: https://github.com/StyneMan/driftshield-dart/tree/main/driftshield
+issue_tracker: https://github.com/StyneMan/driftshield-dart/issues
+version: 0.1.0
+topics:
+  - json
+  - api
+  - validation
+  - serialization
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dev_dependencies:
+  build_runner: ^2.4.0
+  json_annotation: ^4.9.0
+  json_serializable: ^6.8.0
+  lints: ^5.0.0
+  test: ^1.25.0

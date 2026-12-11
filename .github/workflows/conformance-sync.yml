@@ -1,0 +1,31 @@
+name: Conformance sync
+
+# Fails when conformance/ here differs from the source of truth in the main DriftShield repo.
+# Needs that repository to be public.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: [conformance/**]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare with StyneMan/DriftShield@main
+        run: |
+          status=0
+          for f in cases.json reference-schemas.md; do
+            curl -fsSL "https://raw.githubusercontent.com/StyneMan/DriftShield/main/conformance/$f" -o "/tmp/$f"
+            if ! diff -u "conformance/$f" "/tmp/$f"; then
+              echo "::error file=conformance/$f::differs from upstream; copy it from the main repo"
+              status=1
+            fi
+          done
+          exit $status

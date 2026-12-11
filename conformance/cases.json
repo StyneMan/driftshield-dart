@@ -1,0 +1,907 @@
+{
+  "$comment": "Language-neutral DriftShield conformance cases. See README.md for the format and reference-schemas.md for the schemas.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "drift: emailAddress (camelCase, original key)",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "drift: email_address (snake_case)",
+      "schema": "User",
+      "input": { "id": 1, "email_address": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "drift: emailaddress (all lower-case)",
+      "schema": "User",
+      "input": { "id": 1, "emailaddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "drift: EmailAddress (PascalCase)",
+      "schema": "User",
+      "input": { "id": 1, "EmailAddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "drift: email-address (kebab-case)",
+      "schema": "User",
+      "input": { "id": 1, "email-address": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "drift: EMAIL_ADDRESS (screaming snake)",
+      "schema": "User",
+      "input": { "id": 1, "EMAIL_ADDRESS": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "drift: full-width key is NFKC-normalised",
+      "tags": ["nfkc"],
+      "schema": "User",
+      "input": { "id": 1, "ｅｍａｉｌＡｄｄｒｅｓｓ": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized"]
+      }
+    },
+    {
+      "name": "declared alias: mail",
+      "schema": "User",
+      "input": { "id": 1, "mail": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["aliased"]
+      }
+    },
+    {
+      "name": "ambiguous normalised keys: first in object order wins",
+      "schema": "User",
+      "input": { "id": 1, "email_address": "first@b.com", "EmailAddress": "second@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "first@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["normalized", "ambiguous"]
+      }
+    },
+    {
+      "name": "exact key wins over normalised variants",
+      "schema": "User",
+      "input": { "id": 1, "email_address": "old@b.com", "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "runtime alias registered from remote config",
+      "schema": "User",
+      "runtimeAliases": { "User.emailAddress": ["contact"] },
+      "input": { "id": 1, "contact": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["runtime_alias"]
+      }
+    },
+    {
+      "name": "missing required field gives typed empty value",
+      "schema": "User",
+      "input": { "id": 1 },
+      "expected": {
+        "ok": false,
+        "data": { "id": 1, "emailAddress": "", "role": "viewer", "active": true },
+        "issueKinds": ["missing"]
+      }
+    },
+    {
+      "name": "int: numeric string coerced",
+      "schema": "User",
+      "input": { "id": "42", "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 42, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "int: padded numeric string coerced",
+      "schema": "User",
+      "input": { "id": " 7 ", "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 7, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "int: fractional number is invalid",
+      "schema": "User",
+      "input": { "id": 1.5, "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": false,
+        "data": { "id": 0, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "int: boolean is not coerced",
+      "schema": "User",
+      "input": { "id": true, "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": false,
+        "data": { "id": 0, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "int: non-numeric string is invalid",
+      "schema": "User",
+      "input": { "id": "abc", "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": false,
+        "data": { "id": 0, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "string: number coerced",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": 123 },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "123", "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "string: boolean coerced",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": true },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "true", "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "string: object is invalid",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": { "value": "a@b.com" } },
+      "expected": {
+        "ok": false,
+        "data": { "id": 1, "emailAddress": "", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "null: not allowed on a non-nullable required field",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": null },
+      "expected": {
+        "ok": false,
+        "data": { "id": 1, "emailAddress": "", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "null: accepted on a nullable field",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "age": null },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "age": null,
+          "role": "viewer",
+          "active": true
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "optional int: numeric string coerced",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "age": "30" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "age": 30, "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "optional int: invalid value becomes undefined, ok stays true",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "age": "thirty" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "enum: case-insensitive match",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "role": "ADMIN" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "admin", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "enum: unknown value uses fallback",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "role": "superuser" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "boolean: 'false' string coerced",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "active": "false" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": false },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "boolean: 'YES' coerced case-insensitively",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "active": "YES" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "boolean: 0 coerced to false",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "active": 0 },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": false },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "boolean: unrecognised value falls back to default",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "active": "maybe" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "array: single value wrapped",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "tags": "solo" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "tags": ["solo"]
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "array: null becomes empty array",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "tags": null },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "tags": []
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "array: items coerced individually",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "tags": [1, "b", true] },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "tags": ["1", "b", "true"]
+        },
+        "issueKinds": ["coerced", "coerced"]
+      }
+    },
+    {
+      "name": "date: ISO-8601 with Z",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-01-15T10:30:00Z" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.000Z"
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "date: ISO-8601 with positive offset",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-01-15T12:30:00+02:00" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.000Z"
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "date: ISO-8601 with negative offset",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-01-15T05:30:00-05:00" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.000Z"
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "date: ISO-8601 date only is UTC midnight",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-01-15" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T00:00:00.000Z"
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "date: ISO-8601 with milliseconds",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-01-15T10:30:00.123Z" },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.123Z"
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "date: epoch milliseconds",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": 1705314600000 },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.000Z"
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "date: epoch seconds",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": 1705314600 },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "createdAt": "2024-01-15T10:30:00.000Z"
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "date: unparseable string on optional field",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "not a date" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "date: impossible calendar date is invalid",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "createdAt": "2024-02-30" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "nested object: drifted keys, coercion and default",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "address": { "City": "Paris", "ZIP": 75001 } },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "address": { "city": "Paris", "zip": "75001", "country": "US" }
+        },
+        "issueKinds": ["normalized", "normalized", "coerced", "defaulted"]
+      }
+    },
+    {
+      "name": "nested object: missing required child fails ok",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "address": { "zip": "1000" } },
+      "expected": {
+        "ok": false,
+        "data": {
+          "id": 1,
+          "emailAddress": "a@b.com",
+          "role": "viewer",
+          "active": true,
+          "address": { "city": "", "zip": "1000", "country": "US" }
+        },
+        "issueKinds": ["missing", "defaulted"]
+      }
+    },
+    {
+      "name": "nested object: wrong type on optional object",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "address": "Paris" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "root: string instead of object",
+      "schema": "User",
+      "input": "hello",
+      "expected": {
+        "ok": false,
+        "data": { "id": 0, "emailAddress": "", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "root: null instead of object",
+      "schema": "User",
+      "input": null,
+      "expected": {
+        "ok": false,
+        "data": { "id": 0, "emailAddress": "", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "unknown keys reported when enabled",
+      "schema": "User",
+      "options": { "reportUnknownKeys": true },
+      "input": { "id": 1, "emailAddress": "a@b.com", "legacy": true },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["unknown_key"]
+      }
+    },
+    {
+      "name": "unknown keys dropped silently by default",
+      "schema": "User",
+      "input": { "id": 1, "emailAddress": "a@b.com", "legacy": true },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "report-only: invalid value keeps the raw value",
+      "schema": "User",
+      "options": { "mode": "report-only" },
+      "input": { "id": "abc", "emailAddress": "a@b.com" },
+      "expected": {
+        "ok": false,
+        "data": { "id": "abc", "emailAddress": "a@b.com", "role": "viewer", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "report-only: unknown enum value keeps the raw value",
+      "schema": "User",
+      "options": { "mode": "report-only" },
+      "input": { "id": 1, "emailAddress": "a@b.com", "role": "superuser" },
+      "expected": {
+        "ok": true,
+        "data": { "id": 1, "emailAddress": "a@b.com", "role": "superuser", "active": true },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "order: drift across a nested array of objects",
+      "schema": "Order",
+      "input": {
+        "id": 1001,
+        "user_id": "7",
+        "status": "PAID",
+        "total": "19.99",
+        "items": [
+          { "sku": "A", "qty": "2", "price": 5 },
+          { "SKU": "B", "price": "9.99" }
+        ],
+        "placed_at": "2024-03-01T08:00:00Z"
+      },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": "1001",
+          "userId": 7,
+          "status": "paid",
+          "total": 19.99,
+          "items": [
+            { "sku": "A", "qty": 2, "price": 5 },
+            { "sku": "B", "qty": 1, "price": 9.99 }
+          ],
+          "placedAt": "2024-03-01T08:00:00.000Z"
+        },
+        "issueKinds": [
+          "coerced",
+          "normalized",
+          "coerced",
+          "coerced",
+          "coerced",
+          "coerced",
+          "normalized",
+          "defaulted",
+          "coerced",
+          "normalized"
+        ]
+      }
+    },
+    {
+      "name": "order: unknown enum without fallback is invalid",
+      "schema": "Order",
+      "input": {
+        "id": "o1",
+        "userId": 7,
+        "status": "refunded",
+        "total": 10,
+        "items": [],
+        "placedAt": "2024-03-01T08:00:00Z"
+      },
+      "expected": {
+        "ok": false,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "pending",
+          "total": 10,
+          "items": [],
+          "placedAt": "2024-03-01T08:00:00.000Z"
+        },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "order: single item object wrapped in an array",
+      "schema": "Order",
+      "input": {
+        "id": "o1",
+        "userId": 7,
+        "status": "paid",
+        "total": 1,
+        "items": { "sku": "A", "price": 1 },
+        "placedAt": "2024-03-01T08:00:00Z"
+      },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "paid",
+          "total": 1,
+          "items": [{ "sku": "A", "qty": 1, "price": 1 }],
+          "placedAt": "2024-03-01T08:00:00.000Z"
+        },
+        "issueKinds": ["coerced", "defaulted"]
+      }
+    },
+    {
+      "name": "order: null items become an empty array",
+      "schema": "Order",
+      "input": {
+        "id": "o1",
+        "userId": 7,
+        "status": "paid",
+        "total": 0,
+        "items": null,
+        "placedAt": "2024-03-01T08:00:00Z"
+      },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "paid",
+          "total": 0,
+          "items": [],
+          "placedAt": "2024-03-01T08:00:00.000Z"
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "order: nullable optional note accepts null",
+      "schema": "Order",
+      "input": {
+        "id": "o1",
+        "userId": 7,
+        "status": "shipped",
+        "total": 0,
+        "items": [],
+        "placedAt": "2024-03-01T08:00:00Z",
+        "note": null
+      },
+      "expected": {
+        "ok": true,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "shipped",
+          "total": 0,
+          "items": [],
+          "placedAt": "2024-03-01T08:00:00.000Z",
+          "note": null
+        },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "order: invalid array item replaced by a typed empty object",
+      "schema": "Order",
+      "input": {
+        "id": "o1",
+        "userId": 7,
+        "status": "paid",
+        "total": 1,
+        "items": [{ "sku": "A", "qty": 1, "price": 1 }, "oops"],
+        "placedAt": "2024-03-01T08:00:00Z"
+      },
+      "expected": {
+        "ok": false,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "paid",
+          "total": 1,
+          "items": [
+            { "sku": "A", "qty": 1, "price": 1 },
+            { "sku": "", "qty": 1, "price": 0 }
+          ],
+          "placedAt": "2024-03-01T08:00:00.000Z"
+        },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "order: missing required date becomes the epoch",
+      "schema": "Order",
+      "input": { "id": "o1", "userId": 7, "status": "paid", "total": 1, "items": [] },
+      "expected": {
+        "ok": false,
+        "data": {
+          "id": "o1",
+          "userId": 7,
+          "status": "paid",
+          "total": 1,
+          "items": [],
+          "placedAt": "1970-01-01T00:00:00.000Z"
+        },
+        "issueKinds": ["missing"]
+      }
+    },
+    {
+      "name": "settings: clean input",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": { "beta": true }, "threshold": 5 },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": { "beta": true }, "threshold": 5 },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "literal: numeric string coerced",
+      "schema": "Settings",
+      "input": { "version": "2", "flags": {}, "threshold": 5 },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": 5 },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "literal: different value is invalid",
+      "schema": "Settings",
+      "input": { "version": 3, "flags": {}, "threshold": 5 },
+      "expected": {
+        "ok": false,
+        "data": { "version": 2, "flags": {}, "threshold": 5 },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "record: values coerced",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": { "a": "yes", "b": 0 }, "threshold": 5 },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": { "a": true, "b": false }, "threshold": 5 },
+        "issueKinds": ["coerced", "coerced"]
+      }
+    },
+    {
+      "name": "record: missing uses default",
+      "schema": "Settings",
+      "input": { "version": 2, "threshold": 5 },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": 5 },
+        "issueKinds": ["defaulted"]
+      }
+    },
+    {
+      "name": "union: exact type match beats coercion",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": "5" },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": "5" },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "union: coercion used when no member matches exactly",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": true },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": "true" },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "union: no member matches",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": {} },
+      "expected": {
+        "ok": false,
+        "data": { "version": 2, "flags": {}, "threshold": 0 },
+        "issueKinds": ["invalid"]
+      }
+    },
+    {
+      "name": "nested arrays: inner items coerced",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": 5, "matrix": [[1, "2"], [3]] },
+      "expected": {
+        "ok": true,
+        "data": {
+          "version": 2,
+          "flags": {},
+          "threshold": 5,
+          "matrix": [[1, 2], [3]]
+        },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "nested arrays: scalar inner item wrapped",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": 5, "matrix": [1, [2]] },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": 5, "matrix": [[1], [2]] },
+        "issueKinds": ["coerced"]
+      }
+    },
+    {
+      "name": "any: value kept as-is",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": 5, "meta": { "x": [1, null] } },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": 5, "meta": { "x": [1, null] } },
+        "issueKinds": []
+      }
+    },
+    {
+      "name": "any: null kept",
+      "schema": "Settings",
+      "input": { "version": 2, "flags": {}, "threshold": 5, "meta": null },
+      "expected": {
+        "ok": true,
+        "data": { "version": 2, "flags": {}, "threshold": 5, "meta": null },
+        "issueKinds": []
+      }
+    }
+  ]
+}
